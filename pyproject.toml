@@ -13,42 +13,43 @@ authors = [{ name = "Arnav Kamath", email = "arnavkamath2802@gmail.com" }]
 keywords = ["llm", "rag", "langgraph", "finance", "xbrl", "multi-agent"]
 
 # Minor versions are pinned (~=) so patch updates are permitted but minor/major
-# bumps require a deliberate change. This keeps builds reproducible without
-# freezing security patches.
+# bumps require a deliberate change. Versions are pinned to a stack that is
+# installed and exercised by the test suite, keeping builds reproducible.
 dependencies = [
     # Agent orchestration
-    "langgraph~=0.2.45",
-    "langchain-core~=0.3.15",
+    "langgraph~=1.0.0",
+    "langchain-core~=0.3.79",
     # Data contracts / config
-    "pydantic~=2.9.2",
-    "pydantic-settings~=2.6.1",
+    "pydantic~=2.12.3",
+    "pydantic-settings~=2.14.1",
     # Structured logging
-    "structlog~=24.4.0",
+    "structlog~=26.1.0",
     # Async HTTP for EDGAR
-    "httpx~=0.27.2",
-    "tenacity~=9.0.0",
+    "httpx~=0.28.1",
+    "tenacity~=9.1.2",
     # Retrieval stack
-    "chromadb~=0.5.18",
+    "chromadb~=1.2.0",
     "rank-bm25~=0.2.2",
-    "sentence-transformers~=3.2.1",
+    "sentence-transformers~=5.1.1",
     # LLM + embedding providers
-    "anthropic~=0.39.0",
-    "openai~=1.54.3",
+    "anthropic~=0.71.0",
+    "openai~=2.5.0",
     # NLP for claim extraction
     "spacy~=3.8.2",
     # Calibration / numerics
-    "scikit-learn~=1.5.2",
-    "numpy~=2.1.3",
-    # API layer
-    "fastapi~=0.115.4",
-    "uvicorn~=0.32.0",
-    "sse-starlette~=2.1.3",
-    "prometheus-fastapi-instrumentator~=7.0.0",
+    "scikit-learn~=1.6.1",
+    "numpy~=2.2.6",
+    # API layer (starlette pinned to the range FastAPI supports)
+    "fastapi~=0.124.0",
+    "starlette>=0.40,<0.51",
+    "uvicorn~=0.38.0",
+    "sse-starlette~=3.4.4",
+    "prometheus-fastapi-instrumentator~=8.0.2",
     # Caching
-    "redis~=5.2.0",
+    "redis~=8.0.1",
     # HTML parsing for section extraction
-    "beautifulsoup4~=4.12.3",
-    "lxml~=5.3.0",
+    "beautifulsoup4~=4.14.2",
+    "lxml~=6.0.2",
 ]
 
 [project.optional-dependencies]
@@ -58,12 +59,12 @@ eval = [
     "datasets~=3.1.0",
 ]
 dev = [
-    "pytest~=8.3.3",
-    "pytest-asyncio~=0.24.0",
-    "pytest-cov~=6.0.0",
-    "pytest-mock~=3.14.0",
-    "ruff~=0.7.3",
-    "mypy~=1.13.0",
+    "pytest~=9.1.1",
+    "pytest-asyncio~=1.4.0",
+    "pytest-cov~=7.1.0",
+    "pytest-mock~=3.15.1",
+    "ruff~=0.15.22",
+    "mypy~=2.3.0",
     "pre-commit~=4.0.1",
     "types-beautifulsoup4~=4.12.0",
 ]
