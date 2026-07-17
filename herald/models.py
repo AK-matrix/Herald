@@ -7,7 +7,7 @@ structures stay inside their own modules; anything shared is defined here.
 
 from __future__ import annotations
 
-from datetime import date, datetime, timezone
+from datetime import UTC, date, datetime
 from enum import StrEnum
 
 from pydantic import BaseModel, ConfigDict, Field, computed_field
@@ -287,16 +287,13 @@ class VerificationReport(BaseModel):
     def verified_count(self) -> int:
         """Count of claims that passed at PASS or APPROX tolerance."""
         return sum(
-            r.status in (VerificationStatus.PASS, VerificationStatus.APPROX)
-            for r in self.results
+            r.status in (VerificationStatus.PASS, VerificationStatus.APPROX) for r in self.results
         )
 
     @property
     def checkable_count(self) -> int:
         """Count of claims that were verifiable against XBRL."""
-        return sum(
-            r.status is not VerificationStatus.NOT_VERIFIABLE for r in self.results
-        )
+        return sum(r.status is not VerificationStatus.NOT_VERIFIABLE for r in self.results)
 
 
 # ---------------------------------------------------------------------------
@@ -361,9 +358,7 @@ class AuditRecord(BaseModel):
 
     query_id: str
     query: str
-    created_at: datetime = Field(
-        default_factory=lambda: datetime.now(timezone.utc)
-    )
+    created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
     plan: ExecutionPlan | None = None
     timings: list[AgentTiming] = Field(default_factory=list)
     verification: VerificationReport | None = None

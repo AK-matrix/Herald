@@ -54,4 +54,5 @@ def get_logger(name: str) -> structlog.stdlib.BoundLogger:
     Returns:
         A structlog bound logger.
     """
-    return structlog.get_logger(name)
+    logger: structlog.stdlib.BoundLogger = structlog.get_logger(name)
+    return logger

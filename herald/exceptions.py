@@ -70,7 +70,4 @@ class CircuitBreakerOpenError(HeraldError):
     def __init__(self, name: str, cooldown_remaining: float) -> None:
         self.name = name
         self.cooldown_remaining = cooldown_remaining
-        super().__init__(
-            f"Circuit breaker {name!r} is OPEN; retry in "
-            f"{cooldown_remaining:.1f}s"
-        )
+        super().__init__(f"Circuit breaker {name!r} is OPEN; retry in {cooldown_remaining:.1f}s")
