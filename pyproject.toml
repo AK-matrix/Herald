@@ -1,0 +1,155 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "herald"
+version = "0.1.0"
+description = "Production-grade multi-agent financial document intelligence system"
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+authors = [{ name = "Arnav Kamath", email = "arnavkamath2802@gmail.com" }]
+keywords = ["llm", "rag", "langgraph", "finance", "xbrl", "multi-agent"]
+
+# Minor versions are pinned (~=) so patch updates are permitted but minor/major
+# bumps require a deliberate change. This keeps builds reproducible without
+# freezing security patches.
+dependencies = [
+    # Agent orchestration
+    "langgraph~=0.2.45",
+    "langchain-core~=0.3.15",
+    # Data contracts / config
+    "pydantic~=2.9.2",
+    "pydantic-settings~=2.6.1",
+    # Structured logging
+    "structlog~=24.4.0",
+    # Async HTTP for EDGAR
+    "httpx~=0.27.2",
+    "tenacity~=9.0.0",
+    # Retrieval stack
+    "chromadb~=0.5.18",
+    "rank-bm25~=0.2.2",
+    "sentence-transformers~=3.2.1",
+    # LLM + embedding providers
+    "anthropic~=0.39.0",
+    "openai~=1.54.3",
+    # NLP for claim extraction
+    "spacy~=3.8.2",
+    # Calibration / numerics
+    "scikit-learn~=1.5.2",
+    "numpy~=2.1.3",
+    # API layer
+    "fastapi~=0.115.4",
+    "uvicorn~=0.32.0",
+    "sse-starlette~=2.1.3",
+    "prometheus-fastapi-instrumentator~=7.0.0",
+    # Caching
+    "redis~=5.2.0",
+    # HTML parsing for section extraction
+    "beautifulsoup4~=4.12.3",
+    "lxml~=5.3.0",
+]
+
+[project.optional-dependencies]
+eval = [
+    # RAGAS pulls a heavy dependency tree; kept optional so core install stays lean.
+    "ragas~=0.2.3",
+    "datasets~=3.1.0",
+]
+dev = [
+    "pytest~=8.3.3",
+    "pytest-asyncio~=0.24.0",
+    "pytest-cov~=6.0.0",
+    "pytest-mock~=3.14.0",
+    "ruff~=0.7.3",
+    "mypy~=1.13.0",
+    "pre-commit~=4.0.1",
+    "types-beautifulsoup4~=4.12.0",
+]
+
+[project.scripts]
+herald = "herald.cli:main"
+
+[project.urls]
+Repository = "https://github.com/arnavkamath/herald"
+
+[tool.hatch.build.targets.wheel]
+packages = ["herald"]
+
+# ---------------------------------------------------------------------------
+# Tooling
+# ---------------------------------------------------------------------------
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+src = ["herald", "tests"]
+
+[tool.ruff.lint]
+select = [
+    "E",    # pycodestyle errors
+    "W",    # pycodestyle warnings
+    "F",    # pyflakes
+    "I",    # isort
+    "N",    # pep8-naming
+    "UP",   # pyupgrade
+    "B",    # flake8-bugbear
+    "C4",   # flake8-comprehensions
+    "SIM",  # flake8-simplify
+    "TID",  # flake8-tidy-imports
+    "RUF",  # ruff-specific
+]
+ignore = [
+    "B008",  # function call in default argument (FastAPI Depends idiom)
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**/*.py" = ["N802", "N803"]  # test naming flexibility
+
+[tool.ruff.lint.isort]
+known-first-party = ["herald"]
+
+[tool.mypy]
+python_version = "3.11"
+strict = true
+warn_return_any = true
+warn_unused_configs = true
+disallow_untyped_defs = true
+disallow_incomplete_defs = true
+plugins = ["pydantic.mypy"]
+
+[[tool.mypy.overrides]]
+# Third-party libraries without complete type stubs.
+module = [
+    "chromadb.*",
+    "rank_bm25.*",
+    "sentence_transformers.*",
+    "ragas.*",
+    "sklearn.*",
+    "spacy.*",
+    "prometheus_fastapi_instrumentator.*",
+]
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+testpaths = ["tests"]
+addopts = "-ra --strict-markers"
+markers = [
+    "integration: end-to-end tests that build the full graph",
+    "eval: benchmark/evaluation tests (slow, may require corpus)",
+]
+
+[tool.coverage.run]
+source = ["herald"]
+omit = ["herald/cli.py", "herald/api/server.py"]
+
+[tool.coverage.report]
+fail_under = 75
+show_missing = true
+exclude_lines = [
+    "pragma: no cover",
+    "if TYPE_CHECKING:",
+    "raise NotImplementedError",
+    "@abstractmethod",
+]
