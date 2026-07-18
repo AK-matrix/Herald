@@ -13,10 +13,13 @@ from collections.abc import Callable
 from herald.agents.base import Agent, AgentType
 from herald.agents.financial import FinancialAgent
 from herald.agents.planner import PlannerAgent
+from herald.agents.synthesizer import SynthesizerAgent
+from herald.agents.text_analyst import TextAnalystAgent
 from herald.config import Settings
 from herald.exceptions import AgentError
 from herald.llm import LLMClient
 from herald.repositories import XBRLRepository
+from herald.retrieval.hybrid import HybridRetriever
 from herald.retrieval.query_router import QueryRouter
 
 
@@ -29,15 +32,28 @@ class AgentFactory:
         llm: LLMClient,
         xbrl: XBRLRepository,
         router: QueryRouter,
+        retriever: HybridRetriever | None = None,
     ) -> None:
-        """Initialise the factory with shared dependencies."""
+        """Initialise the factory with shared dependencies.
+
+        Args:
+            settings: Application settings.
+            llm: LLM client for reasoning agents.
+            xbrl: XBRL repository for the Financial agent.
+            router: Rule-based query router.
+            retriever: Three-stage retriever for the Text Analyst; required only
+                if a Text Analyst agent is requested.
+        """
         self._settings = settings
         self._llm = llm
         self._xbrl = xbrl
         self._router = router
+        self._retriever = retriever
         self._builders: dict[AgentType, Callable[[], Agent]] = {
             AgentType.PLANNER: self._build_planner,
             AgentType.FINANCIAL: self._build_financial,
+            AgentType.TEXT_ANALYST: self._build_text_analyst,
+            AgentType.SYNTHESIZER: self._build_synthesizer,
         }
 
     def create(self, agent_type: AgentType) -> Agent:
@@ -57,3 +73,11 @@ class AgentFactory:
 
     def _build_financial(self) -> Agent:
         return FinancialAgent(self._xbrl, self._router)
+
+    def _build_text_analyst(self) -> Agent:
+        if self._retriever is None:
+            raise AgentError("a HybridRetriever is required to build a Text Analyst")
+        return TextAnalystAgent(self._retriever)
+
+    def _build_synthesizer(self) -> Agent:
+        return SynthesizerAgent(self._llm, self._settings)
