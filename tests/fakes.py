@@ -7,11 +7,80 @@ LangGraph wiring without any network calls to EDGAR or an LLM provider.
 from __future__ import annotations
 
 from datetime import date
+from typing import Any
 
 from herald.exceptions import EdgarError
 from herald.llm import LLMClient, LLMResponse
 from herald.models import FinancialFlag, FinancialResult, PeriodType, ScoredChunk
 from herald.repositories import XBRLRepository
+
+
+def _filler(sentinel: str) -> str:
+    return f"{sentinel}. " + "Substantive disclosure text repeated for length. " * 5
+
+
+def sample_10k_html() -> str:
+    """A minimal but parseable 10-K with Item 1A / 7 / 8 sections."""
+    return f"""
+    <html><body>
+      <table>
+        <tr><td>Item 1A.</td><td>Risk Factors</td></tr>
+        <tr><td>Item 7.</td><td>MD&amp;A</td></tr>
+        <tr><td>Item 8.</td><td>Financials</td></tr>
+      </table>
+      <h2>Item 1A. Risk Factors</h2><p>{_filler("Supply chain disruption risk")}</p>
+      <h2>Item 7. MD&amp;A</h2>
+      <p>{_filler("Gross margin improved on a Services revenue mix shift")}</p>
+      <h2>Item 8. Financial Statements</h2><p>{_filler("Consolidated statements")}</p>
+      <h2>Item 9. Other</h2><p>{_filler("Other information")}</p>
+    </body></html>
+    """
+
+
+def sample_submissions(entries: list[tuple[str, str, str, str, str]]) -> dict[str, Any]:
+    """Build a submissions document from (form, accession, doc, report, filed) rows."""
+    recent: dict[str, list[str]] = {
+        "form": [],
+        "accessionNumber": [],
+        "primaryDocument": [],
+        "reportDate": [],
+        "filingDate": [],
+    }
+    for form, accession, document, report, filed in entries:
+        recent["form"].append(form)
+        recent["accessionNumber"].append(accession)
+        recent["primaryDocument"].append(document)
+        recent["reportDate"].append(report)
+        recent["filingDate"].append(filed)
+    return {"filings": {"recent": recent}}
+
+
+class FakeEdgarClient:
+    """Duck-typed EdgarClient returning canned CIK, submissions, and documents."""
+
+    def __init__(
+        self,
+        *,
+        cik: str = "0000320193",
+        submissions: dict[str, Any] | None = None,
+        document: str = "",
+        unknown_tickers: frozenset[str] = frozenset(),
+    ) -> None:
+        self._cik = cik
+        self._submissions = submissions or {"filings": {"recent": {}}}
+        self._document = document
+        self._unknown = unknown_tickers
+
+    async def get_cik_for_ticker(self, ticker: str) -> str:
+        if ticker.upper() in self._unknown:
+            raise EdgarError(f"ticker {ticker!r} not found in EDGAR company map")
+        return self._cik
+
+    async def get_submissions(self, cik: str) -> dict[str, Any]:
+        return self._submissions
+
+    async def fetch_document(self, url: str) -> str:
+        return self._document
 
 
 class FakeLLMClient(LLMClient):

@@ -3,6 +3,7 @@
 
 PYTHON ?= python
 PKG := herald
+SRC := herald mcp_servers
 
 help:  ## Show this help
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | \
@@ -14,13 +15,13 @@ install:  ## Install package with dev + eval extras and pre-commit hooks
 	pre-commit install
 
 lint:  ## Run ruff (lint) and mypy (types)
-	ruff check $(PKG) tests
-	ruff format --check $(PKG) tests
-	mypy $(PKG)
+	ruff check $(SRC) tests
+	ruff format --check $(SRC) tests
+	mypy $(SRC)
 
 format:  ## Auto-format and auto-fix
-	ruff format $(PKG) tests
-	ruff check --fix $(PKG) tests
+	ruff format $(SRC) tests
+	ruff check --fix $(SRC) tests
 
 test:  ## Run the test suite
 	pytest

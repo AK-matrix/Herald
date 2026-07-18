@@ -19,6 +19,8 @@ dependencies = [
     # Agent orchestration
     "langgraph~=1.0.0",
     "langchain-core~=0.3.79",
+    # Model Context Protocol servers
+    "mcp~=1.28.0",
     # Data contracts / config
     "pydantic~=2.12.3",
     "pydantic-settings~=2.14.1",
@@ -71,12 +73,16 @@ dev = [
 
 [project.scripts]
 herald = "herald.cli:main"
+herald-mcp-financials = "mcp_servers.query_financials:main"
+herald-mcp-filings = "mcp_servers.fetch_filing:main"
+herald-mcp-documents = "mcp_servers.search_documents:main"
+herald-mcp-fulltext = "mcp_servers.search_web:main"
 
 [project.urls]
 Repository = "https://github.com/arnavkamath/herald"
 
 [tool.hatch.build.targets.wheel]
-packages = ["herald"]
+packages = ["herald", "mcp_servers"]
 
 # ---------------------------------------------------------------------------
 # Tooling
@@ -84,7 +90,7 @@ packages = ["herald"]
 [tool.ruff]
 line-length = 100
 target-version = "py311"
-src = ["herald", "tests"]
+src = ["herald", "mcp_servers", "tests"]
 
 [tool.ruff.lint]
 select = [
@@ -108,7 +114,7 @@ ignore = [
 "tests/**/*.py" = ["N802", "N803"]  # test naming flexibility
 
 [tool.ruff.lint.isort]
-known-first-party = ["herald"]
+known-first-party = ["herald", "mcp_servers"]
 
 [tool.mypy]
 python_version = "3.11"
