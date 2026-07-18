@@ -7,14 +7,18 @@ factory backed by live EDGAR, Anthropic, and ChromaDB clients is created.
 
 The topology grows phase by phase. Currently::
 
-    START -> planner -> { financial, text_analyst } -> synthesizer -> END
+    START -> planner -> { financial, text_analyst } -> synthesizer -> verifier
+    verifier --mismatch (within retry budget)--> synthesizer   (re-synthesise)
+    verifier --pass / budget exhausted--------> END
 
 The Financial and Text Analyst branches run in parallel; the Synthesizer runs
-once both complete.
+once both complete; the Verifier re-queries XBRL independently and can route
+back to the Synthesizer with corrections until the retry budget is exhausted.
 """
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from typing import Any
 
 from langgraph.graph import END, START, StateGraph
@@ -76,9 +80,10 @@ def build_graph(settings: Settings, factory: AgentFactory | None = None) -> Any:
     financial = factory.create(AgentType.FINANCIAL)
     text_analyst = factory.create(AgentType.TEXT_ANALYST)
     synthesizer = factory.create(AgentType.SYNTHESIZER)
+    verifier = factory.create(AgentType.VERIFIER)
 
     graph = StateGraph(HeraldState)
-    for agent in (planner, financial, text_analyst, synthesizer):
+    for agent in (planner, financial, text_analyst, synthesizer, verifier):
         graph.add_node(agent.name, agent.run)
 
     graph.add_edge(START, planner.name)
@@ -86,6 +91,32 @@ def build_graph(settings: Settings, factory: AgentFactory | None = None) -> Any:
     graph.add_edge(planner.name, text_analyst.name)
     graph.add_edge(financial.name, synthesizer.name)
     graph.add_edge(text_analyst.name, synthesizer.name)
-    graph.add_edge(synthesizer.name, END)
+    graph.add_edge(synthesizer.name, verifier.name)
+    graph.add_conditional_edges(
+        verifier.name,
+        _verification_router(settings, synthesizer.name),
+        {synthesizer.name: synthesizer.name, END: END},
+    )
 
     return graph.compile()
+
+
+def _verification_router(settings: Settings, synthesizer_name: str) -> Callable[[HeraldState], str]:
+    """Build the conditional-edge function for the verification loop.
+
+    Routes back to the Synthesizer when the draft has an unresolved numerical
+    mismatch and the retry budget is not yet exhausted; otherwise ends the run.
+    """
+
+    def route(state: HeraldState) -> str:
+        report = state.get("verification")
+        retry_count = state.get("retry_count", 0)
+        if (
+            report is not None
+            and report.has_mismatch
+            and retry_count <= settings.verify_max_retries
+        ):
+            return synthesizer_name
+        return END
+
+    return route

@@ -11,10 +11,12 @@ from __future__ import annotations
 from collections.abc import Callable
 
 from herald.agents.base import Agent, AgentType
+from herald.agents.claim_extractor import ClaimExtractor
 from herald.agents.financial import FinancialAgent
 from herald.agents.planner import PlannerAgent
 from herald.agents.synthesizer import SynthesizerAgent
 from herald.agents.text_analyst import TextAnalystAgent
+from herald.agents.verifier import VerifierAgent
 from herald.config import Settings
 from herald.exceptions import AgentError
 from herald.llm import LLMClient
@@ -54,6 +56,7 @@ class AgentFactory:
             AgentType.FINANCIAL: self._build_financial,
             AgentType.TEXT_ANALYST: self._build_text_analyst,
             AgentType.SYNTHESIZER: self._build_synthesizer,
+            AgentType.VERIFIER: self._build_verifier,
         }
 
     def create(self, agent_type: AgentType) -> Agent:
@@ -81,3 +84,6 @@ class AgentFactory:
 
     def _build_synthesizer(self) -> Agent:
         return SynthesizerAgent(self._llm, self._settings)
+
+    def _build_verifier(self) -> Agent:
+        return VerifierAgent(self._xbrl, ClaimExtractor(), self._settings)

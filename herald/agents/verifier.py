@@ -116,12 +116,16 @@ class VerifierAgent(Agent):
         return VerificationStatus.MISMATCH
 
     def _build_update(self, report: VerificationReport, state: HeraldState) -> dict[str, Any]:
-        """Return the state update, injecting corrections when retrying."""
+        """Return the state update, injecting corrections on any mismatch.
+
+        The retry budget is enforced by the graph's conditional edge, not here;
+        this agent always surfaces corrections for a mismatch so a re-synthesis
+        (if the graph allows one) has the ground-truth values to work from.
+        """
         update: dict[str, Any] = {"verification": report}
-        retry_count = state.get("retry_count", 0)
-        if report.has_mismatch and retry_count < self._settings.verify_max_retries:
+        if report.has_mismatch:
             update["corrections"] = [self._correction(r) for r in report.mismatches]
-            update["retry_count"] = retry_count + 1
+            update["retry_count"] = state.get("retry_count", 0) + 1
         return update
 
     @staticmethod

@@ -80,17 +80,29 @@ async def test_mismatch_injects_correction_and_increments_retry(
     assert "383285000000" in update["corrections"][0]
 
 
-async def test_no_correction_after_max_retries(settings: Settings) -> None:
+async def test_retry_count_increments_from_current_value(settings: Settings) -> None:
     repo = FakeXBRLRepository()
     repo.register("AAPL", "revenue", 2023, 383_285_000_000)
     update = await _verifier(repo, settings).run(
         {
             "draft": SynthesizedAnswer(answer="Apple revenue was $500 billion in FY2023."),
-            "retry_count": settings.verify_max_retries,
+            "retry_count": 1,
         }
     )
+    # The verifier always surfaces corrections on a mismatch; the graph's edge
+    # enforces the retry budget.
+    assert update["retry_count"] == 2
+    assert update["corrections"]
+
+
+async def test_no_corrections_when_all_pass(settings: Settings) -> None:
+    repo = FakeXBRLRepository()
+    repo.register("AAPL", "revenue", 2023, 383_285_000_000)
+    update = await _verifier(repo, settings).run(
+        {"draft": SynthesizedAnswer(answer="Apple revenue was $383.285 billion in FY2023.")}
+    )
     assert "corrections" not in update
-    assert "retry_count" not in update
+    assert not update["verification"].has_mismatch
 
 
 async def test_verification_is_independent_of_retrieved_chunks(
