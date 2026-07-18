@@ -1,0 +1,63 @@
+"""LangGraph assembly for the HERALD agent DAG.
+
+:func:`build_graph` is the single place the graph topology is defined. It takes
+:class:`~herald.config.Settings` and an optional :class:`AgentFactory` (injected
+in tests with fake dependencies); when the factory is omitted a production
+factory backed by live EDGAR and Anthropic clients is created.
+
+The topology grows phase by phase. Currently::
+
+    START -> planner -> financial -> END
+"""
+
+from __future__ import annotations
+
+from typing import Any
+
+from langgraph.graph import END, START, StateGraph
+
+from herald.agents.base import AgentType
+from herald.agents.factory import AgentFactory
+from herald.config import Settings
+from herald.ingestion.edgar_client import EdgarClient
+from herald.llm import AnthropicLLMClient
+from herald.retrieval.query_router import QueryRouter
+from herald.retrieval.xbrl_client import EdgarXBRLRepository
+from herald.state import HeraldState
+
+
+def create_default_factory(settings: Settings) -> AgentFactory:
+    """Build an :class:`AgentFactory` wired to live EDGAR and Anthropic clients."""
+    edgar = EdgarClient(settings)
+    return AgentFactory(
+        settings=settings,
+        llm=AnthropicLLMClient(settings),
+        xbrl=EdgarXBRLRepository(edgar, settings),
+        router=QueryRouter(),
+    )
+
+
+def build_graph(settings: Settings, factory: AgentFactory | None = None) -> Any:
+    """Compile the HERALD agent graph.
+
+    Args:
+        settings: Application settings.
+        factory: Optional agent factory; a production factory is created when
+            omitted.
+
+    Returns:
+        The compiled LangGraph, invokable via ``ainvoke``.
+    """
+    factory = factory or create_default_factory(settings)
+    planner = factory.create(AgentType.PLANNER)
+    financial = factory.create(AgentType.FINANCIAL)
+
+    graph = StateGraph(HeraldState)
+    graph.add_node(planner.name, planner.run)
+    graph.add_node(financial.name, financial.run)
+
+    graph.add_edge(START, planner.name)
+    graph.add_edge(planner.name, financial.name)
+    graph.add_edge(financial.name, END)
+
+    return graph.compile()
