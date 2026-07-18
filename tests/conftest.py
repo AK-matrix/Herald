@@ -2,7 +2,12 @@
 
 from __future__ import annotations
 
+import os
 from collections.abc import Callable
+
+# Disable ChromaDB outbound telemetry for the whole test session before any test
+# module imports chromadb, so tests never block on a telemetry network call.
+os.environ.setdefault("ANONYMIZED_TELEMETRY", "False")
 
 import pytest
 
