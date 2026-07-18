@@ -10,7 +10,7 @@ from datetime import date
 
 from herald.exceptions import EdgarError
 from herald.llm import LLMClient, LLMResponse
-from herald.models import FinancialFlag, FinancialResult, PeriodType
+from herald.models import FinancialFlag, FinancialResult, PeriodType, ScoredChunk
 from herald.repositories import XBRLRepository
 
 
@@ -24,6 +24,45 @@ class FakeLLMClient(LLMClient):
     async def generate(self, system: str, user: str, *, model: str, max_tokens: int) -> LLMResponse:
         self.calls.append((system, user))
         return LLMResponse(text=self._text, model=model, input_tokens=10, output_tokens=20)
+
+
+class ScriptedLLMClient(LLMClient):
+    """Returns different output per agent, keyed on the calling agent's prompt.
+
+    System prompts identify the agent ("planning module", "synthesis module",
+    "verification"), letting one shared client serve distinct canned responses
+    to each agent in a single graph run.
+    """
+
+    def __init__(
+        self, *, planner: str = "{}", synthesizer: str = "{}", verifier: str = "{}"
+    ) -> None:
+        self._responses = {"planning": planner, "synthesis": synthesizer, "verif": verifier}
+        self.calls: list[tuple[str, str]] = []
+
+    async def generate(self, system: str, user: str, *, model: str, max_tokens: int) -> LLMResponse:
+        self.calls.append((system, user))
+        lowered = system.lower()
+        for key, text in self._responses.items():
+            if key in lowered:
+                return LLMResponse(text=text, model=model, input_tokens=10, output_tokens=20)
+        return LLMResponse(text="{}", model=model, input_tokens=10, output_tokens=20)
+
+
+class FakeHybridRetriever:
+    """Retriever returning preset chunks per ticker and recording queries."""
+
+    def __init__(
+        self, results_by_ticker: dict[str | None, list[ScoredChunk]] | None = None
+    ) -> None:
+        self._results = results_by_ticker or {}
+        self.queries: list[tuple[str, str | None]] = []
+
+    async def retrieve(
+        self, query: str, *, ticker: str | None = None, top_k: int | None = None
+    ) -> list[ScoredChunk]:
+        self.queries.append((query, ticker))
+        return self._results.get(ticker, self._results.get(None, []))
 
 
 class FakeXBRLRepository(XBRLRepository):
