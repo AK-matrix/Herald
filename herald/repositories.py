@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from abc import ABC, abstractmethod
 
-from herald.models import Chunk, FinancialResult, ScoredChunk
+from herald.models import Chunk, FinancialResult
 
 
 class XBRLRepository(ABC):
@@ -34,27 +34,23 @@ class XBRLRepository(ABC):
 
 
 class ChunkRepository(ABC):
-    """Storage and dense retrieval of section-aware text chunks."""
+    """Persistent storage of section-aware text chunks.
+
+    This is a storage abstraction only. Semantic (dense) search lives behind
+    the separate retrieval layer so storage and ranking evolve independently.
+    """
 
     @abstractmethod
     async def add(self, chunks: list[Chunk]) -> None:
-        """Persist chunks and their embeddings."""
-        raise NotImplementedError
-
-    @abstractmethod
-    async def search_dense(
-        self, query: str, *, top_k: int, ticker: str | None = None
-    ) -> list[ScoredChunk]:
-        """Return the ``top_k`` most semantically similar chunks.
-
-        Args:
-            query: Natural-language query.
-            top_k: Maximum number of chunks to return.
-            ticker: Optional per-company filter.
-        """
+        """Persist a batch of chunks (idempotent on chunk id)."""
         raise NotImplementedError
 
     @abstractmethod
     async def get_all(self, *, ticker: str | None = None) -> list[Chunk]:
         """Return all stored chunks, optionally filtered by company."""
+        raise NotImplementedError
+
+    @abstractmethod
+    async def count(self) -> int:
+        """Return the number of stored chunks."""
         raise NotImplementedError
