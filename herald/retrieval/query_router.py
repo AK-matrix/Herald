@@ -59,6 +59,23 @@ _QUALITATIVE_CUES: tuple[str, ...] = (
 )
 
 
+def detect_metric(lowered: str) -> str | None:
+    """Return the most specific known metric whose surface phrase appears.
+
+    Args:
+        lowered: Lower-cased text to scan.
+
+    Returns:
+        The metric key of the longest matching phrase, or ``None``.
+    """
+    best: tuple[int, str] | None = None
+    for metric, phrases in _METRIC_SYNONYMS.items():
+        for phrase in phrases:
+            if phrase in lowered and (best is None or len(phrase) > best[0]):
+                best = (len(phrase), metric)
+    return best[1] if best is not None else None
+
+
 class RouteDecision(BaseModel):
     """The router's classification of a query."""
 
@@ -146,9 +163,4 @@ class QueryRouter:
     @staticmethod
     def _detect_metric(lowered: str) -> str | None:
         """Return the most specific metric whose surface phrase appears."""
-        best: tuple[int, str] | None = None
-        for metric, phrases in _METRIC_SYNONYMS.items():
-            for phrase in phrases:
-                if phrase in lowered and (best is None or len(phrase) > best[0]):
-                    best = (len(phrase), metric)
-        return best[1] if best is not None else None
+        return detect_metric(lowered)
