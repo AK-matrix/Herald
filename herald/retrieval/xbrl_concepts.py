@@ -140,3 +140,8 @@ def metric_unit(metric: str) -> ClaimUnit:
 def is_known_metric(metric: str) -> bool:
     """Return whether HERALD can attempt to resolve ``metric`` from XBRL."""
     return metric in CONCEPT_ALIASES or metric in DERIVED_METRICS
+
+
+def known_metrics() -> list[str]:
+    """Return the sorted list of metric keys HERALD can resolve from XBRL."""
+    return sorted(set(CONCEPT_ALIASES) | set(DERIVED_METRICS))
