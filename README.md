@@ -127,6 +127,22 @@ Run the test suite and quality gates with `make test` and `make lint`.
 
 ---
 
+## MCP servers
+
+HERALD ships four [Model Context Protocol](https://modelcontextprotocol.io)
+servers so any MCP client (Claude Desktop, Claude Code) can call its capabilities
+directly as tools — backed by the same components as the agent graph, and usable
+with **only an EDGAR User-Agent** (no LLM/embedding keys):
+
+| Server | Tools |
+|--------|-------|
+| `herald-mcp-financials` | exact XBRL metric lookup, supported-metric list, cross-company comparison |
+| `herald-mcp-filings` | resolve ticker → CIK, list filings, fetch 10-K sections |
+| `herald-mcp-documents` | keyword search over a company's 10-Ks (on-demand BM25) |
+| `herald-mcp-fulltext` | SEC EDGAR full-text search across all filers |
+
+Setup and client configuration: [mcp_servers/README.md](mcp_servers/README.md).
+
 ## Project layout
 
 ```
@@ -139,7 +155,8 @@ herald/
   production/   circuit_breaker, cache, rate_limiter, audit_logger
   graph.py      the LangGraph DAG
   state.py      HeraldState
-tests/          unit, integration, eval
+mcp_servers/    query_financials, fetch_filing, search_documents, search_web
+tests/          unit, integration, eval, mcp
 ```
 
 ---
