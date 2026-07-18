@@ -1,0 +1,39 @@
+{
+  "tier": 3,
+  "note": "Cross-company comparative. Ground truth computed from XBRL plus expert narrative; fiscal-calendar offsets are flagged. Scored on numerical accuracy plus RAGAS narrative. Schema-valid seed subset; extend to the full Tier 3 set (50 questions).",
+  "metric": "numerical accuracy + RAGAS narrative (target 72%)",
+  "questions": [
+    {
+      "id": "t3-msft-vs-googl-rd",
+      "tier": 3,
+      "question": "Microsoft vs Alphabet R&D investment as a percentage of revenue, FY2021-2023: who invested more aggressively?",
+      "companies": ["MSFT", "GOOGL"],
+      "years": [2021, 2022, 2023],
+      "reference_answer": "Alphabet consistently spent a higher share of revenue on R&D than Microsoft across FY2021-2023, though the comparison should note Microsoft's June fiscal year-end versus Alphabet's December year-end when aligning periods."
+    },
+    {
+      "id": "t3-aapl-vs-msft-gm",
+      "tier": 3,
+      "question": "Compare Apple and Microsoft gross margin in FY2023. Which is higher and why?",
+      "companies": ["AAPL", "MSFT"],
+      "years": [2023],
+      "reference_answer": "Microsoft reported a higher gross margin than Apple in FY2023, reflecting its heavier software and cloud mix versus Apple's hardware-weighted revenue; note the fiscal-calendar offset (Apple September vs Microsoft June year-end)."
+    },
+    {
+      "id": "t3-aapl-vs-amzn-margin",
+      "tier": 3,
+      "question": "Compare Apple and Amazon operating margin in FY2023 and explain the structural difference.",
+      "companies": ["AAPL", "AMZN"],
+      "years": [2023],
+      "reference_answer": "Apple's operating margin substantially exceeded Amazon's in FY2023, reflecting Apple's premium hardware-plus-services model versus Amazon's lower-margin retail base partially offset by higher-margin AWS and advertising."
+    },
+    {
+      "id": "t3-meta-vs-googl-rev-growth",
+      "tier": 3,
+      "question": "Compare Meta and Alphabet revenue growth from FY2022 to FY2023.",
+      "companies": ["META", "GOOGL"],
+      "years": [2022, 2023],
+      "reference_answer": "Both companies grew revenue from FY2022 to FY2023, with the comparison centering on advertising recovery; the narrative should present each company's growth rate computed from XBRL revenue figures for the two years."
+    }
+  ]
+}

@@ -1,0 +1,47 @@
+{
+  "tier": 2,
+  "note": "Multi-hop analytical. Reference answers are expert-written; embedded numbers are XBRL-verified. Scored with RAGAS (faithfulness + answer_relevancy + context_precision) when available. Schema-valid seed subset; extend to the full Tier 2 set (75 questions).",
+  "metric": "RAGAS >= 0.76 (target)",
+  "questions": [
+    {
+      "id": "t2-aapl-gm-trend",
+      "tier": 2,
+      "question": "How did Apple's gross margin trend from FY2021 to FY2023, and what does management attribute the change to?",
+      "companies": ["AAPL"],
+      "years": [2021, 2022, 2023],
+      "reference_answer": "Apple's gross margin expanded over the period, from roughly 41.8% in FY2021 to about 44.1% in FY2023, driven primarily by a favorable shift toward higher-margin Services revenue and cost efficiencies, partially offset by foreign-exchange headwinds."
+    },
+    {
+      "id": "t2-msft-cloud-narrative",
+      "tier": 2,
+      "question": "What does Microsoft management identify as the primary drivers of revenue growth in its Intelligent Cloud segment?",
+      "companies": ["MSFT"],
+      "years": [2023],
+      "reference_answer": "Management attributes Intelligent Cloud growth chiefly to Azure and other cloud services, driven by increased consumption of cloud infrastructure and per-user growth in server products, moderated by a shift from on-premises licensing to cloud subscriptions."
+    },
+    {
+      "id": "t2-amzn-margin-pressure",
+      "tier": 2,
+      "question": "How did Amazon's operating margin change in FY2023 versus FY2022 and what factors does management cite?",
+      "companies": ["AMZN"],
+      "years": [2022, 2023],
+      "reference_answer": "Amazon's operating margin improved in FY2023 relative to FY2022, aided by cost discipline in the fulfillment network, growth in higher-margin advertising and AWS, and lapping of prior-year investment-related expenses."
+    },
+    {
+      "id": "t2-meta-rd-commentary",
+      "tier": 2,
+      "question": "How does Meta describe the relationship between its Reality Labs investment and near-term profitability?",
+      "companies": ["META"],
+      "years": [2023],
+      "reference_answer": "Meta characterizes Reality Labs as a long-horizon investment that materially reduces near-term operating income, with management signalling continued elevated spending while prioritizing efficiency in the core Family of Apps business."
+    },
+    {
+      "id": "t2-googl-rd-trend",
+      "tier": 2,
+      "question": "How did Alphabet's research and development spending evolve FY2021-2023 and how does management frame it?",
+      "companies": ["GOOGL"],
+      "years": [2021, 2022, 2023],
+      "reference_answer": "Alphabet's R&D spending rose in absolute terms across the period, reflecting continued investment in AI, infrastructure, and headcount, which management frames as central to long-term product leadership despite pressure on near-term margins."
+    }
+  ]
+}

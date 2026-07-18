@@ -1,0 +1,79 @@
+{
+  "tier": 1,
+  "note": "Single-hop numerical. Ground truth is exact from EDGAR XBRL. This is a schema-valid seed subset; extend to the full Tier 1 set (75 questions) using the same schema.",
+  "metric": "exact numeric match within 1%",
+  "questions": [
+    {
+      "id": "t1-aapl-rev-2023",
+      "tier": 1,
+      "question": "What was Apple's total net sales in FY2023?",
+      "companies": ["AAPL"],
+      "years": [2023],
+      "metric": "revenue",
+      "expected_value": 383285000000
+    },
+    {
+      "id": "t1-aapl-rev-2022",
+      "tier": 1,
+      "question": "What was Apple's total net sales in FY2022?",
+      "companies": ["AAPL"],
+      "years": [2022],
+      "metric": "revenue",
+      "expected_value": 394328000000
+    },
+    {
+      "id": "t1-aapl-ni-2023",
+      "tier": 1,
+      "question": "What was Apple's net income in FY2023?",
+      "companies": ["AAPL"],
+      "years": [2023],
+      "metric": "net_income",
+      "expected_value": 96995000000
+    },
+    {
+      "id": "t1-msft-rev-2023",
+      "tier": 1,
+      "question": "What was Microsoft's revenue in FY2023?",
+      "companies": ["MSFT"],
+      "years": [2023],
+      "metric": "revenue",
+      "expected_value": 211915000000
+    },
+    {
+      "id": "t1-msft-rev-2022",
+      "tier": 1,
+      "question": "What was Microsoft's revenue in FY2022?",
+      "companies": ["MSFT"],
+      "years": [2022],
+      "metric": "revenue",
+      "expected_value": 198270000000
+    },
+    {
+      "id": "t1-googl-rev-2023",
+      "tier": 1,
+      "question": "What were Alphabet's revenues in FY2023?",
+      "companies": ["GOOGL"],
+      "years": [2023],
+      "metric": "revenue",
+      "expected_value": 307394000000
+    },
+    {
+      "id": "t1-meta-rev-2023",
+      "tier": 1,
+      "question": "What was Meta's revenue in FY2023?",
+      "companies": ["META"],
+      "years": [2023],
+      "metric": "revenue",
+      "expected_value": 134902000000
+    },
+    {
+      "id": "t1-amzn-rev-2023",
+      "tier": 1,
+      "question": "What were Amazon's net sales in FY2023?",
+      "companies": ["AMZN"],
+      "years": [2023],
+      "metric": "revenue",
+      "expected_value": 574785000000
+    }
+  ]
+}
