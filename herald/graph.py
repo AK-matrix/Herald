@@ -7,13 +7,16 @@ factory backed by live EDGAR, Anthropic, and ChromaDB clients is created.
 
 The topology grows phase by phase. Currently::
 
-    START -> planner -> { financial, text_analyst } -> synthesizer -> verifier
+    START -> planner -> { financial, text_analyst } -> comparison -> synthesizer
+    synthesizer -> verifier
     verifier --mismatch (within retry budget)--> synthesizer   (re-synthesise)
     verifier --pass / budget exhausted--------> END
 
-The Financial and Text Analyst branches run in parallel; the Synthesizer runs
-once both complete; the Verifier re-queries XBRL independently and can route
-back to the Synthesizer with corrections until the retry budget is exhausted.
+The Financial and Text Analyst branches run in parallel. Comparison is the
+fan-in barrier: it waits for both branches (equalising their depth so the
+Synthesizer is triggered exactly once) and builds a comparison table from the
+financial results. The Verifier re-queries XBRL independently and can route back
+to the Synthesizer with corrections until the retry budget is exhausted.
 """
 
 from __future__ import annotations
@@ -79,18 +82,23 @@ def build_graph(settings: Settings, factory: AgentFactory | None = None) -> Any:
     planner = factory.create(AgentType.PLANNER)
     financial = factory.create(AgentType.FINANCIAL)
     text_analyst = factory.create(AgentType.TEXT_ANALYST)
+    comparison = factory.create(AgentType.COMPARISON)
     synthesizer = factory.create(AgentType.SYNTHESIZER)
     verifier = factory.create(AgentType.VERIFIER)
 
     graph = StateGraph(HeraldState)
-    for agent in (planner, financial, text_analyst, synthesizer, verifier):
+    for agent in (planner, financial, text_analyst, comparison, synthesizer, verifier):
         graph.add_node(agent.name, agent.run)
 
     graph.add_edge(START, planner.name)
     graph.add_edge(planner.name, financial.name)
     graph.add_edge(planner.name, text_analyst.name)
-    graph.add_edge(financial.name, synthesizer.name)
-    graph.add_edge(text_analyst.name, synthesizer.name)
+    # Comparison is the fan-in barrier for both parallel branches; it only reads
+    # the financial results but waiting on the text branch keeps the branch
+    # depths equal so the Synthesizer is triggered exactly once.
+    graph.add_edge(financial.name, comparison.name)
+    graph.add_edge(text_analyst.name, comparison.name)
+    graph.add_edge(comparison.name, synthesizer.name)
     graph.add_edge(synthesizer.name, verifier.name)
     graph.add_conditional_edges(
         verifier.name,

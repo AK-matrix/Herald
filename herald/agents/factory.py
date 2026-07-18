@@ -12,6 +12,7 @@ from collections.abc import Callable
 
 from herald.agents.base import Agent, AgentType
 from herald.agents.claim_extractor import ClaimExtractor
+from herald.agents.comparison import ComparisonAgent
 from herald.agents.financial import FinancialAgent
 from herald.agents.planner import PlannerAgent
 from herald.agents.synthesizer import SynthesizerAgent
@@ -21,6 +22,7 @@ from herald.config import Settings
 from herald.exceptions import AgentError
 from herald.llm import LLMClient
 from herald.repositories import XBRLRepository
+from herald.retrieval.entity_resolver import EntityResolver
 from herald.retrieval.hybrid import HybridRetriever
 from herald.retrieval.query_router import QueryRouter
 
@@ -57,6 +59,7 @@ class AgentFactory:
             AgentType.TEXT_ANALYST: self._build_text_analyst,
             AgentType.SYNTHESIZER: self._build_synthesizer,
             AgentType.VERIFIER: self._build_verifier,
+            AgentType.COMPARISON: self._build_comparison,
         }
 
     def create(self, agent_type: AgentType) -> Agent:
@@ -87,3 +90,6 @@ class AgentFactory:
 
     def _build_verifier(self) -> Agent:
         return VerifierAgent(self._xbrl, ClaimExtractor(), self._settings)
+
+    def _build_comparison(self) -> Agent:
+        return ComparisonAgent(EntityResolver())
