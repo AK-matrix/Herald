@@ -10,7 +10,7 @@ The topology grows phase by phase. Currently::
     START -> planner -> { financial, text_analyst } -> comparison -> synthesizer
     synthesizer -> verifier
     verifier --mismatch (within retry budget)--> synthesizer   (re-synthesise)
-    verifier --pass / budget exhausted--------> END
+    verifier --pass / budget exhausted--------> confidence -> END
 
 The Financial and Text Analyst branches run in parallel. Comparison is the
 fan-in barrier: it waits for both branches (equalising their depth so the
@@ -85,9 +85,18 @@ def build_graph(settings: Settings, factory: AgentFactory | None = None) -> Any:
     comparison = factory.create(AgentType.COMPARISON)
     synthesizer = factory.create(AgentType.SYNTHESIZER)
     verifier = factory.create(AgentType.VERIFIER)
+    confidence = factory.create(AgentType.CONFIDENCE)
 
     graph = StateGraph(HeraldState)
-    for agent in (planner, financial, text_analyst, comparison, synthesizer, verifier):
+    for agent in (
+        planner,
+        financial,
+        text_analyst,
+        comparison,
+        synthesizer,
+        verifier,
+        confidence,
+    ):
         graph.add_node(agent.name, agent.run)
 
     graph.add_edge(START, planner.name)
@@ -102,18 +111,22 @@ def build_graph(settings: Settings, factory: AgentFactory | None = None) -> Any:
     graph.add_edge(synthesizer.name, verifier.name)
     graph.add_conditional_edges(
         verifier.name,
-        _verification_router(settings, synthesizer.name),
-        {synthesizer.name: synthesizer.name, END: END},
+        _verification_router(settings, synthesizer.name, confidence.name),
+        {synthesizer.name: synthesizer.name, confidence.name: confidence.name},
     )
+    graph.add_edge(confidence.name, END)
 
     return graph.compile()
 
 
-def _verification_router(settings: Settings, synthesizer_name: str) -> Callable[[HeraldState], str]:
+def _verification_router(
+    settings: Settings, synthesizer_name: str, confidence_name: str
+) -> Callable[[HeraldState], str]:
     """Build the conditional-edge function for the verification loop.
 
     Routes back to the Synthesizer when the draft has an unresolved numerical
-    mismatch and the retry budget is not yet exhausted; otherwise ends the run.
+    mismatch and the retry budget is not yet exhausted; otherwise proceeds to
+    the Confidence Scorer.
     """
 
     def route(state: HeraldState) -> str:
@@ -125,6 +138,6 @@ def _verification_router(settings: Settings, synthesizer_name: str) -> Callable[
             and retry_count <= settings.verify_max_retries
         ):
             return synthesizer_name
-        return END
+        return confidence_name
 
     return route

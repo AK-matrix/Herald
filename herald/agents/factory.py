@@ -13,6 +13,7 @@ from collections.abc import Callable
 from herald.agents.base import Agent, AgentType
 from herald.agents.claim_extractor import ClaimExtractor
 from herald.agents.comparison import ComparisonAgent
+from herald.agents.confidence import Calibrator, ConfidenceScorer
 from herald.agents.financial import FinancialAgent
 from herald.agents.planner import PlannerAgent
 from herald.agents.synthesizer import SynthesizerAgent
@@ -37,6 +38,7 @@ class AgentFactory:
         xbrl: XBRLRepository,
         router: QueryRouter,
         retriever: HybridRetriever | None = None,
+        calibrator: Calibrator | None = None,
     ) -> None:
         """Initialise the factory with shared dependencies.
 
@@ -47,12 +49,14 @@ class AgentFactory:
             router: Rule-based query router.
             retriever: Three-stage retriever for the Text Analyst; required only
                 if a Text Analyst agent is requested.
+            calibrator: Optional fitted calibrator for the Confidence Scorer.
         """
         self._settings = settings
         self._llm = llm
         self._xbrl = xbrl
         self._router = router
         self._retriever = retriever
+        self._calibrator = calibrator
         self._builders: dict[AgentType, Callable[[], Agent]] = {
             AgentType.PLANNER: self._build_planner,
             AgentType.FINANCIAL: self._build_financial,
@@ -60,6 +64,7 @@ class AgentFactory:
             AgentType.SYNTHESIZER: self._build_synthesizer,
             AgentType.VERIFIER: self._build_verifier,
             AgentType.COMPARISON: self._build_comparison,
+            AgentType.CONFIDENCE: self._build_confidence,
         }
 
     def create(self, agent_type: AgentType) -> Agent:
@@ -93,3 +98,6 @@ class AgentFactory:
 
     def _build_comparison(self) -> Agent:
         return ComparisonAgent(EntityResolver())
+
+    def _build_confidence(self) -> Agent:
+        return ConfidenceScorer(self._calibrator)
